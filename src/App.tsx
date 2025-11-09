@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useOptimistic, useState } from "react";
 
 type Todo = {
   id: string;
@@ -13,6 +13,12 @@ async function addTodo(todo: Todo) {
 
 export default function App() {
   const [todolist, setTodolist] = useState<Todo[]>([]);
+  const [optimisticTodolist, addOptimisticTodolist] = useOptimistic<Todo[], Todo>(
+    todolist,
+    (state, action) => {
+      return [...state, action];
+    }
+  );
 
   // フォームのサブミット時処理
   const formAction = async (formData: FormData) => {
@@ -20,6 +26,9 @@ export default function App() {
       id: crypto.randomUUID(),
       content: String(formData.get('content')),
     };
+
+    // 楽観的更新
+    addOptimisticTodolist(todo);
     
     // サーバーに送信し、確定後に状態を更新
     const addedTodo = await addTodo(todo);
@@ -29,9 +38,12 @@ export default function App() {
   return (
     <div>
       <ul>
-        {todolist.map(todo => (
-          <li key={todo.id}>{todo.content}</li>
-        ))}
+        {optimisticTodolist.map(todo => {
+          const isPending = !todolist.includes(todo);
+          return (
+            <li key={todo.id}>{todo.content} {isPending && '（更新中）'}</li>
+          )
+        })}
       </ul>
       <form action={formAction}>
         <input type="text" name="content" />
