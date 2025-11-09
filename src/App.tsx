@@ -16,7 +16,11 @@ export default function App() {
   const [optimisticTodolist, addOptimisticTodolist] = useOptimistic<Todo[], Todo>(
     todolist,
     (state, action) => {
-      return [...state, action];
+      // まだ非楽観的状態に含まれていないもののみ追加する
+      if (state.filter(todo => todo.id === action.id).length === 0) {
+        return [...state, action];
+      }
+      return state;
     }
   );
 
@@ -39,7 +43,7 @@ export default function App() {
     <div>
       <ul>
         {optimisticTodolist.map(todo => {
-          const isPending = !todolist.includes(todo);
+          const isPending = todolist.filter(actualTodo => actualTodo.id === todo.id).length === 0;
           return (
             <li key={todo.id}>{todo.content} {isPending && '（更新中）'}</li>
           )
